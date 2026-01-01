@@ -1,0 +1,2636 @@
+---
+alwaysApply: true
+---
+# Flutter Clean Architecture - AI Rules for Cursor
+
+> **Production-Grade Industry-Level Project**  
+> Owner: Gautam Kumar | Stack: Flutter + Dio + Retrofit + Cubit + Clean Architecture  
+> Platform: Android & iOS Only | Language: English Only
+
+---
+
+## 🚨 CRITICAL RULES - NEVER VIOLATE
+
+### Codebase Integrity
+```
+❌ NEVER hallucinate variable names, class names, or file paths
+❌ NEVER create new classes without checking if they exist first
+❌ NEVER assume file structure - always search/verify first
+✅ ALWAYS ask for clarification if context is missing
+✅ ALWAYS reference existing codebase before creating new files
+✅ ALWAYS use Cursor's search tools to find existing implementations
+✅ ALWAYS check if existing components exists or not before implementing new ones
+```
+
+### Refactoring Safety
+```
+🔒 When refactoring, maintain EXACT same functionality unless explicitly asked
+🔒 DO NOT remove code "just to clean up" - only remove when asked
+🔒 DO NOT change functionality unintentionally - double check yourself
+🔒 If adding visual elements, keep existing behavior intact
+🔒 Before submitting refactored code, verify functionality is unchanged
+```
+
+### Null Safety Philosophy
+```dart
+✅ ALL models and entities MUST have nullable fields (String?, int?, etc.)
+✅ NEVER use @required or required keyword in data/domain layers
+✅ Handle null unwrapping ONLY in presentation layer (UI)
+✅ Use null coalescing (??) for defaults in UI
+
+// ❌ BAD:
+class UserEntity {
+  final String name;
+  final int age;
+}
+
+// ✅ GOOD:
+class UserEntity {
+  final String? name;
+  final int? age;
+  UserEntity({this.name, this.age});
+}
+
+// In UI:
+Text(user.name ?? 'No Name')
+```
+
+---
+
+## 📁 PROJECT ARCHITECTURE
+
+### Layer Structure
+```
+lib/
+├── core/                    # Shared utilities, DI, theme, constants
+│   ├── constants/          # API endpoints, app_dimensions, app_strings
+│   ├── theme/              # app_colors, app_theme, app_text_styles
+│   ├── di/                 # injection_container.dart (GetIt)
+│   ├── utils/              # Extensions, helpers, formatters
+│   ├── network/            # Dio setup, interceptors
+│   └── error/              # Failure classes, exceptions
+├── features/
+│   └── data/
+│       ├── client/         # Retrofit client (client.dart, client.g.dart)
+│       ├── datasource/     
+│       │   ├── local_datasource/    # SharedPreferences, local storage
+│       │   └── remote_datasource/   # API calls (Retrofit/Dio)
+│       ├── model/          # JSON serializable classes
+│       └── repositories/   # Repository implementations
+│           └── feature_repo/
+│               ├── feature_repository.dart      # Repository impl
+│               └── feature_repository_conv.dart # Convertor (same folder!)
+├── domain/
+│   ├── entity/             # Core data structures (nullable fields)
+│   ├── repo/               # Abstract repository interfaces
+│   └── usecase/            # Business logic (one per API action)
+└── presentation/
+    ├── modules/            # Feature-based organization
+    │   └── feature_name/
+    │       ├── screens/    # UI screens
+    │       ├── cubit/      # State management (if needed)
+    │       └── widgets/    # Feature-specific widgets
+    └── widgets/
+        └── common/         # Reusable widgets (AppButton, AppCard, etc.)
+```
+
+### CRITICAL: Convertor Location
+```
+❌ WRONG (Don't do this):
+data/
+└── convertor/
+    └── user_convertor.dart
+
+✅ CORRECT (Project pattern):
+data/
+└── repositories/
+    └── user_repo/
+        ├── user_repository.dart
+        └── user_repository_conv.dart  # Convertor in SAME folder as repository
+```
+
+### Layer Communication Rules
+```
+✅ presentation → domain → data (clean flow)
+✅ presentation → domain (skip data if needed for practicality)
+⚠️  domain CAN be imported in presentation (not strict - layers are for structure)
+❌ NEVER import presentation in domain
+❌ NEVER import Flutter packages in domain layer
+❌ NEVER return models from data layer to presentation
+```
+
+---
+
+## 🎨 THEMING & STYLING - ZERO HARDCODING
+
+### Mandatory Usage
+```dart
+// ❌ NEVER DO THIS:
+Container(
+  padding: EdgeInsets.all(16),
+  color: Colors.blue,
+  child: Text('Hello', style: TextStyle(fontSize: 14)),
+)
+
+// ✅ ALWAYS DO THIS:
+Container(
+  padding: EdgeInsets.all(AppDimensions.paddingMedium),
+  color: AppColors.primary,
+  child: Text('Hello', style: AppTextStyles.bodyMedium),
+)
+```
+
+### Core Structure
+```dart
+// core/constants/app_dimensions.dart
+class AppDimensions {
+  static const double paddingSmall = 8.0;
+  static const double paddingMedium = 16.0;
+  static const double paddingLarge = 24.0;
+  static const double radiusSmall = 4.0;
+  static const double radiusMedium = 8.0;
+  static const double iconSizeSmall = 16.0;
+  static const double iconSizeMedium = 24.0;
+}
+
+// core/theme/app_colors.dart
+class AppColors {
+  static const Color primary = Color(0xFF0D47A1);
+  static const Color secondary = Color(0xFF1976D2);
+  static const Color accent = Color(0xFFFFC107);
+  static const Color error = Color(0xFFB00020);
+  static const Color success = Color(0xFF4CAF50);
+  static const Color textPrimary = Color(0xFF212121);
+  static const Color textSecondary = Color(0xFF757575);
+  static const Color background = Color(0xFFFAFAFA);
+}
+
+// core/theme/app_text_styles.dart
+class AppTextStyles {
+  static const TextStyle displayLarge = TextStyle(
+    fontSize: 32,
+    fontWeight: FontWeight.bold,
+    color: AppColors.textPrimary,
+  );
+  static const TextStyle bodyMedium = TextStyle(
+    fontSize: 14,
+    height: 1.4,
+    color: AppColors.textPrimary,
+  );
+  static const TextStyle labelSmall = TextStyle(
+    fontSize: 12,
+    color: AppColors.textSecondary,
+  );
+}
+
+// core/theme/app_theme.dart
+class AppTheme {
+  static ThemeData lightTheme = ThemeData(
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: AppColors.primary,
+      brightness: Brightness.light,
+    ),
+    textTheme: const TextTheme(
+      displayLarge: AppTextStyles.displayLarge,
+      bodyMedium: AppTextStyles.bodyMedium,
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        padding: EdgeInsets.all(AppDimensions.paddingMedium),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
+        ),
+      ),
+    ),
+  );
+}
+```
+
+---
+
+## 🧩 WIDGET COMPOSITION RULES
+
+### Size Limits
+```
+📏 Widget files: MAX 100 lines (soft limit, extract if exceeded)
+📏 Screen files: MAX 450-500 lines (soft limit)
+📏 Widget depth: 3-4 levels max, then extract to separate widget
+📏 If single widget > 50 lines, consider extracting
+```
+
+### Organization
+```
+✅ Reusable widgets → presentation/widgets/common/
+✅ Feature widgets → presentation/modules/feature_name/widgets/
+✅ Prefix custom widgets: App* (AppButton, AppCard, AppTextField)
+```
+
+### Abstraction Pattern
+```dart
+class MyScreen extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: _buildAppBar(),
+      body: _buildBody(),
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar() => AppBar(
+    title: Text('Title', style: AppTextStyles.displayLarge),
+  );
+
+  Widget _buildBody() => Column(
+    children: [
+      _buildHeader(),
+      _buildContent(),
+    ],
+  );
+
+  Widget _buildHeader() => Container(
+    padding: EdgeInsets.all(AppDimensions.paddingMedium),
+    child: Text('Header', style: AppTextStyles.bodyMedium),
+  );
+
+  Widget _buildContent() => Expanded(
+    child: ListView.builder(
+      itemCount: 10,
+      itemBuilder: (context, index) => _buildListItem(index),
+    ),
+  );
+
+  Widget _buildListItem(int index) => ListTile(
+    title: Text('Item $index'),
+  );
+}
+```
+
+---
+
+## 💬 COMMENTS - QUALITY OVER QUANTITY
+
+### DO NOT Write
+```dart
+❌ // Creating a user object
+final user = User();
+
+❌ // This function fetches data
+Future<void> fetchData() {}
+
+❌ // Returns the user name
+String getName() => user.name ?? '';
+
+❌ /// Gets the data from API
+Future<void> getData() {}
+```
+
+### DO Write
+```dart
+✅ // Using null coalescing because backend returns null for inactive users
+final displayName = user.name ?? 'Guest User';
+
+✅ // Workaround for iOS keyboard issue: https://github.com/flutter/flutter/issues/xxxxx
+if (Platform.isIOS) {
+  FocusScope.of(context).unfocus();
+}
+
+✅ // Backend returns inconsistent date formats, normalizing to ISO8601
+final normalizedDate = _parseFlexibleDateFormat(apiDate);
+
+✅ // Performance: Using compute to avoid blocking UI thread for large JSON
+final parsed = await compute(parseJson, response);
+
+✅ // Defensive coding: Backend might send corrupted data during migration
+final safeValue = int.tryParse(response['value']?.toString() ?? '0') ?? 0;
+```
+
+### Comment Philosophy
+```
+✅ Explain WHY, not WHAT (code should be self-explanatory)
+✅ Document workarounds, hacks, or non-obvious decisions
+✅ Reference ticket numbers, GitHub issues when relevant
+✅ Explain business logic that isn't immediately clear
+❌ NO verbose AI-generated comments
+❌ NO comments that just restate the code
+❌ NO useless documentation for obvious things
+```
+
+---
+
+## 🔌 DEPENDENCY INJECTION (GetIt)
+
+### Registration Pattern
+```dart
+// core/di/injection_container.dart
+import 'package:get_it/get_it.dart';
+
+final getIt = GetIt.instance;
+
+void setupDependencies() {
+  // Network - Singleton
+  getIt.registerLazySingleton<Dio>(() => createDioClient());
+  
+  // Data Sources - Singleton
+  getIt.registerLazySingleton<UserRemoteDataSource>(
+    () => UserRemoteDataSourceImpl(getIt()),
+  );
+  
+  // Repositories - Singleton
+  getIt.registerLazySingleton<UserRepository>(
+    () => UserRepositoryImpl(getIt()),
+  );
+  
+  // UseCases - Singleton
+  getIt.registerLazySingleton<GetUserUseCase>(
+    () => GetUserUseCase(getIt()),
+  );
+  
+  // Cubits - Factory (new instance each time)
+  getIt.registerFactory<UserCubit>(
+    () => UserCubit(getIt()),
+  );
+}
+```
+
+### Usage Rules
+```dart
+✅ ALWAYS use getIt<T>() to retrieve dependencies
+✅ NEVER create instances manually (new UserRepository())
+✅ Register Cubits as Factory, everything else as Singleton
+✅ Pass dependencies via constructor
+
+// ❌ BAD:
+class UserScreen extends StatelessWidget {
+  @override
+  Widget build(context) {
+    final cubit = UserCubit(UserRepository()); // Creating instances
+    return ...
+  }
+}
+
+// ✅ GOOD:
+class UserScreen extends StatelessWidget {
+  @override
+  Widget build(context) {
+    return BlocProvider(
+      create: (_) => getIt<UserCubit>(),
+      child: ...
+    );
+  }
+}
+```
+
+---
+
+## 🔄 CONVERTOR PATTERN (Model ↔ Entity)
+
+### CRITICAL: Convertor Location in This Project
+```
+✅ Convertors live in the SAME folder as the repository implementation
+✅ Naming: {feature}_repository_conv.dart
+
+Example structure:
+features/data/repositories/
+└── user_repo/
+    ├── user_repository.dart       # Repository implementation
+    └── user_repository_conv.dart  # Convertor (same folder!)
+```
+
+### Convertor Structure
+```dart
+// features/data/repositories/user_repo/user_repository_conv.dart
+class UserRepositoryConv {
+  // All methods are static
+  // Handle nullable inputs gracefully
+  // Use helper methods for nested conversions
+  
+  static UserEntity toEntity(UserModel? model) {
+    if (model == null) return UserEntity();
+    
+    return UserEntity(
+      id: model.id,
+      name: model.name,
+      items: model.items?.map((item) => _convertItem(item)).toList(),
+    );
+  }
+  
+  static UserItemEntity? _convertItem(UserItemModel? model) {
+    if (model == null) return null;
+    
+    return UserItemEntity(
+      id: model.id,
+      title: model.title,
+    );
+  }
+}
+```
+
+### Convertor Best Practices
+```
+✅ ALL methods are static
+✅ Class name: {Feature}RepositoryConv
+✅ File location: Same folder as repository implementation
+✅ ALWAYS check for null at method start
+✅ Use private helper methods (prefix with _) for nested conversions
+✅ Return early if input is null
+✅ Use null coalescing (??) for fallback values
+✅ Filter nulls from lists using .where() then .cast()
+✅ Log important business logic (distance calculations, API calls)
+✅ Use descriptive method names: toEntity, toModel, _convertX
+✅ Handle async operations when needed (distance, external services)
+✅ Keep complex business logic in convertors, not in UI
+
+❌ DON'T create separate convertor/ folder
+❌ DON'T create instances of the convertor class
+❌ DON'T throw exceptions - return null or empty entities
+❌ DON'T do API calls in convertors (except for helpers like distance)
+❌ DON'T mutate input models
+```
+
+---
+
+## 🌐 API INTEGRATION PATTERN (PROJECT-SPECIFIC)
+
+### Complete Flow with Retrofit/Dio Pattern
+
+#### 1. Retrofit Client Setup (features/data/client/client.dart)
+```dart
+import 'package:dio/dio.dart';
+import 'package:retrofit/retrofit.dart';
+
+part 'client.g.dart';
+
+/// Generate code with: dart run build_runner build --delete-conflicting-outputs
+
+@RestApi()
+abstract class RestClient {
+  factory RestClient(final Dio dio, final LocalDataSource localDataSource) {
+    // ✅ PROJECT PATTERN: Setup interceptors in factory
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          // Add auth token automatically
+          options.addRequestOptions(localDataSource);
+          return handler.next(options);
+        },
+        onResponse: (response, handler) {
+          return handler.next(response);
+        },
+        onError: (DioException e, handler) {
+          e.printErrorPath();  // Log error path for debugging
+          return handler.next(e);
+        },
+      ),
+    );
+    return _RestClient(dio, baseUrl: Constants.baseUrl);
+  }
+
+  // Define your API endpoints here
+  @POST(EndpointConstants.endpointLogin)
+  Future<SuccessMessageModel> login(
+    @Body() Map<String, dynamic> body,
+  );
+  
+  @GET('/users/{id}')
+  Future<UserModel> getUser(@Path('id') String id);
+}
+```
+
+#### 2. Extension Methods (core/extension/custom_ext.dart)
+```dart
+import 'package:dio/dio.dart';
+
+extension RequestOptionsFunction on RequestOptions {
+  RequestOptions addRequestOptions(
+    final LocalDataSource localDataSource, {
+    String? token,
+  }) {
+    final accessToken = token ?? localDataSource.getAccessToken() ?? '';
+    AppLogger.d('Bearer: $accessToken');  // Log for debugging
+    
+    if (accessToken.isNotEmpty) {
+      headers[Constants.authorization] = "Bearer $accessToken";
+    }
+    return this;
+  }
+}
+
+extension MyDioError on DioException {
+  void printErrorPath() {
+    AppLogger.e(
+      '${requestOptions.baseUrl}${requestOptions.path}',
+      error: 'Status: ${response?.statusCode}',
+    );
+  }
+}
+```
+
+#### 3. Remote DataSource with Error Handling
+```dart
+// features/data/datasource/remote_datasource/user_datasource.dart
+abstract class UserRemoteDataSource {
+  Future<UserModel> getUser(String id);
+}
+
+class UserRemoteDataSourceImpl extends UserRemoteDataSource {
+  final RestClient client;
+  final LocalDataSource localDataSource;
+
+  UserRemoteDataSourceImpl({
+    required this.client,
+    required this.localDataSource,
+  });
+
+  // ✅ PROJECT PATTERN: Private error processor
+  void _processDio(dynamic err) {
+    if (err is DioException) {
+      throw ServerException(
+        message: err.getErrorFromDio(
+          validateAuthentication: true,
+          localDataSource: localDataSource,
+        ),
+      );
+    } else {
+      throw ServerException(message: constants.errorUnknown);
+    }
+  }
+
+  @override
+  Future<UserModel> getUser(String id) async {
+    try {
+      return await client.getUser(id).catchError((err) {
+        _processDio(err);
+      });
+    } on DioException catch (e) {
+      throw ServerException(
+        message: e.getErrorFromDio(
+          validateAuthentication: true,
+          localDataSource: localDataSource,
+        ),
+      );
+    } on Exception {
+      rethrow;
+    }
+  }
+}
+```
+
+#### 4. DioException Extension (core/extension/dio_error.dart)
+```dart
+import 'package:dio/dio.dart';
+
+extension MyDioError on DioException {
+  String getErrorFromDio({
+    bool validateAuthentication = true,
+    required final LocalDataSource localDataSource,
+  }) {
+    // Handle 401 Unauthorized - logout user
+    if (validateAuthentication &&
+        response != null &&
+        response!.statusCode == 401) {
+      localDataSource.logout();
+      // Navigate to login if needed
+    }
+
+    // Handle timeout errors
+    if (type == DioExceptionType.connectionTimeout ||
+        type == DioExceptionType.receiveTimeout ||
+        type == DioExceptionType.sendTimeout) {
+      return errorNoInternet;
+    }
+
+    // Handle 400-410 errors with message
+    if (response != null &&
+        response!.statusCode != null &&
+        response!.statusCode! <= 410 &&
+        response!.statusCode! >= 400) {
+      try {
+        AuthErrorHandler data = AuthErrorHandler.fromJson(response?.data);
+        return data.message ?? errorUnknown;
+      } catch (e) {
+        AppLogger.e('Error parsing response', error: e);
+      }
+    }
+
+    // Handle string response
+    if (response != null && response!.data is String) {
+      return response!.data.toString();
+    }
+
+    // Handle map response with error details
+    if (response != null && response!.data is Map) {
+      try {
+        if (response!.data["message"] is List) {
+          return "".toErrorMessage(
+            List<String>.from(response!.data["message"]),
+          );
+        } else if (response!.data["error"] is Map) {
+          // Handle nested error structure
+          final Map<String, dynamic> errorMap = response!.data["error"];
+          if (errorMap.containsKey("errors")) {
+            return errorMap["errors"].toString();
+          }
+        }
+      } on Exception {
+        return errorUnknown;
+      }
+    }
+
+    return errorUnknown;
+  }
+}
+```
+
+#### 5. Model (features/data/model/user_model.dart)
+```dart
+import 'package:json_annotation/json_annotation.dart';
+
+part 'user_model.g.dart';
+
+@JsonSerializable()
+class UserModel {
+  final String? id;
+  final String? name;
+  final String? email;
+  final int? age;
+  
+  UserModel({this.id, this.name, this.email, this.age});
+  
+  factory UserModel.fromJson(Map<String, dynamic> json) => 
+    _$UserModelFromJson(json);
+  
+  Map<String, dynamic> toJson() => _$UserModelToJson(this);
+}
+```
+
+#### 6. Entity (domain/entity/user_entity.dart)
+```dart
+class UserEntity {
+  final String? id;
+  final String? name;
+  final String? email;
+  final int? age;
+  
+  UserEntity({this.id, this.name, this.email, this.age});
+}
+```
+
+#### 7. Convertor (features/data/repositories/user_repo/user_repository_conv.dart)
+```dart
+class UserRepositoryConv {
+  static UserEntity toEntity(UserModel? model) {
+    if (model == null) return UserEntity();
+    
+    return UserEntity(
+      id: model.id,
+      name: model.name,
+      email: model.email,
+      age: model.age,
+    );
+  }
+  
+  static UserModel toModel(UserEntity? entity) {
+    if (entity == null) return UserModel();
+    
+    return UserModel(
+      id: entity.id,
+      name: entity.name,
+      email: entity.email,
+      age: entity.age,
+    );
+  }
+}
+```
+
+#### 8. Repository Interface (domain/repo/user_repository.dart)
+```dart
+import 'package:dartz/dartz.dart';
+
+abstract class UserRepository {
+  Future<Either<Failure, UserEntity>> getUser(String id);
+}
+```
+
+#### 9. Repository Implementation (features/data/repositories/user_repo/user_repository.dart)
+```dart
+class UserRepositoryImpl implements UserRepository {
+  final UserRemoteDataSource remoteDataSource;
+  final LocalDataSource localDataSource;
+  final NetworkInfo networkInfo;
+  
+  UserRepositoryImpl({
+    required this.remoteDataSource,
+    required this.localDataSource,
+    required this.networkInfo,
+  });
+  
+  @override
+  Future<Either<Failure, UserEntity>> getUser(String id) async {
+    try {
+      if (await networkInfo.isConnected) {
+        final model = await remoteDataSource.getUser(id);
+        final entity = UserRepositoryConv.toEntity(model);
+        return Right(entity);
+      } else {
+        return const Left(NetworkFailure(constants.errorNoInternet));
+      }
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message));
+    } catch (e) {
+      return Left(ServerFailure(message: 'Unexpected error: $e'));
+    }
+  }
+}
+```
+
+#### 10. UseCase (domain/usecase/get_user_usecase.dart)
+```dart
+class GetUserUseCase {
+  final UserRepository repository;
+  
+  GetUserUseCase(this.repository);
+  
+  Future<Either<Failure, UserEntity>> call(String id) {
+    return repository.getUser(id);
+  }
+}
+```
+
+#### 11. Cubit & UI (Same as before, no changes needed)
+
+### Key Project Patterns Summary
+```
+✅ RestClient factory sets up interceptors
+✅ addRequestOptions extension adds auth token automatically
+✅ _processDio method for consistent error handling
+✅ getErrorFromDio extension with 401 handling
+✅ printErrorPath extension for debugging
+✅ Convertor in same folder as repository
+✅ Always check network connectivity first
+```
+
+---
+
+## 💾 HIVE CACHING PATTERN (PROJECT STANDARD)
+
+### Cache-First Pattern with Background Refresh
+
+This project uses **Hive** for encrypted local caching with a **cache-first strategy**: return cached data immediately, then refresh in background.
+
+#### Core Architecture Components
+
+```
+1. HiveCacheService (core/cache/)
+   - Manages Hive boxes with encryption
+   - Stores/retrieves cached data
+   - Handles encryption key persistence
+
+2. LocalDataSource (features/data/datasource/local_datasource/)
+   - Abstracts cache operations
+   - Delegates to HiveCacheService
+   - Organized by feature sections
+
+3. Repository Implementation
+   - Implements cache-first pattern
+   - Background refresh with error callbacks
+   - Network-aware fallbacks
+
+4. HomeScreen initState
+   - Primes cache after login
+   - Ensures instant drawer data
+```
+
+### 1. HiveCacheService Setup
+
+```dart
+// core/cache/hive_cache_service.dart
+import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+
+class HiveCacheService {
+  static const String _conversationTitlesBoxName = 'conversation_titles';
+  static const String _conversationTitlesKey = 'titles_data';
+  static const String _encryptionKeyStorageKey = 'hive_encryption_key';
+
+  final FlutterSecureStorage _secureStorage;
+  Box<ConversationTitlesCacheWrapper>? _conversationTitlesBox;
+
+  HiveCacheService({FlutterSecureStorage? secureStorage})
+      : _secureStorage = secureStorage ?? const FlutterSecureStorage();
+
+  Future<void> initializeHive() async {
+    await Hive.initFlutter();
+
+    // Register TypeAdapters (only once)
+    if (!Hive.isAdapterRegistered(0)) {
+      Hive.registerAdapter(ConversationTitleCacheModelAdapter());
+    }
+    if (!Hive.isAdapterRegistered(1)) {
+      Hive.registerAdapter(ConversationTitlesCacheWrapperAdapter());
+    }
+
+    // Open box with persistent encryption key
+    final encryptionKey = await _getOrCreateEncryptionKey();
+    _conversationTitlesBox = await Hive.openBox<ConversationTitlesCacheWrapper>(
+      _conversationTitlesBoxName,
+      encryptionCipher: HiveAesCipher(encryptionKey),
+    );
+  }
+
+  Future<List<int>> _getOrCreateEncryptionKey() async {
+    try {
+      // Try to read existing key from secure storage
+      final existingKey = await _secureStorage.read(key: _encryptionKeyStorageKey);
+
+      if (existingKey != null) {
+        return base64Decode(existingKey);
+      }
+
+      // Generate new key and store securely
+      final newKey = Hive.generateSecureKey();
+      await _secureStorage.write(
+        key: _encryptionKeyStorageKey,
+        value: base64Encode(newKey),
+      );
+
+      return newKey;
+    } catch (e) {
+      // Fallback: Generate ephemeral key (cache lost on restart)
+      return Hive.generateSecureKey();
+    }
+  }
+
+  Future<void> saveCachedConversationTitles(List<ConversationTitleModel> titles) async {
+    final cacheModels = titles
+        .map((model) => ConversationTitleCacheModel.fromModel(model))
+        .toList();
+
+    final wrapper = ConversationTitlesCacheWrapper(
+      titles: cacheModels,
+      cachedAt: DateTime.now(),
+    );
+
+    await _conversationTitlesBox?.put(_conversationTitlesKey, wrapper);
+  }
+
+  Future<List<ConversationTitleModel>?> getCachedConversationTitles() async {
+    final wrapper = _conversationTitlesBox?.get(_conversationTitlesKey);
+    if (wrapper == null) return null;
+
+    return wrapper.titles.map((cacheModel) => cacheModel.toModel()).toList();
+  }
+}
+```
+
+### 2. Cache Model with TypeAdapters
+
+```dart
+// features/data/model/chat/conversation_title_cache_model.dart
+import 'package:hive/hive.dart';
+
+part 'conversation_title_cache_model.g.dart';
+
+@HiveType(typeId: 0)
+class ConversationTitleCacheModel extends HiveObject {
+  @HiveField(0)
+  final String? interactionId;
+
+  @HiveField(1)
+  final String? sessionId;
+
+  @HiveField(2)
+  final String? title;
+
+  @HiveField(3)
+  final DateTime cachedAt;
+
+  ConversationTitleCacheModel({
+    this.interactionId,
+    this.sessionId,
+    this.title,
+    required this.cachedAt,
+  });
+
+  factory ConversationTitleCacheModel.fromModel(ConversationTitleModel model) {
+    return ConversationTitleCacheModel(
+      interactionId: model.interactionId,
+      sessionId: model.sessionId,
+      title: model.title,
+      cachedAt: DateTime.now(),
+    );
+  }
+
+  ConversationTitleModel toModel() {
+    return ConversationTitleModel(
+      interactionId: interactionId,
+      sessionId: sessionId,
+      title: title,
+    );
+  }
+}
+
+@HiveType(typeId: 1)
+class ConversationTitlesCacheWrapper extends HiveObject {
+  @HiveField(0)
+  final List<ConversationTitleCacheModel> titles;
+
+  @HiveField(1)
+  final DateTime cachedAt;
+
+  ConversationTitlesCacheWrapper({
+    required this.titles,
+    required this.cachedAt,
+  });
+}
+```
+
+### 3. Manual TypeAdapter (Version Conflict Workaround)
+
+```dart
+// features/data/model/chat/conversation_title_cache_model.g.dart
+// Manual implementation - hive_generator conflicts with json_serializable
+
+part of 'conversation_title_cache_model.dart';
+
+class ConversationTitleCacheModelAdapter extends TypeAdapter<ConversationTitleCacheModel> {
+  @override
+  final int typeId = 0;
+
+  @override
+  ConversationTitleCacheModel read(BinaryReader reader) {
+    final numOfFields = reader.readByte();
+    final fields = <int, dynamic>{
+      for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
+    };
+    return ConversationTitleCacheModel(
+      interactionId: fields[0] as String?,
+      sessionId: fields[1] as String?,
+      title: fields[2] as String?,
+      cachedAt: fields[3] as DateTime,
+    );
+  }
+
+  @override
+  void write(BinaryWriter writer, ConversationTitleCacheModel obj) {
+    writer
+      ..writeByte(4)
+      ..writeByte(0)
+      ..write(obj.interactionId)
+      ..writeByte(1)
+      ..write(obj.sessionId)
+      ..writeByte(2)
+      ..write(obj.title)
+      ..writeByte(3)
+      ..write(obj.cachedAt);
+  }
+
+  @override
+  int get hashCode => typeId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ConversationTitleCacheModelAdapter &&
+          runtimeType == other.runtimeType &&
+          typeId == other.typeId;
+}
+```
+
+### 4. LocalDataSource with Organized Sections
+
+```dart
+// features/data/datasource/local_datasource/local_datasource.dart
+abstract class LocalDataSource {
+  // ==================== Authentication ====================
+  Future<String?> getAccessToken();
+  void setAccessToken(String token);
+  void logout();
+
+  // ==================== Conversation Titles Cache ====================
+  Future<List<ConversationTitleModel>?> getCachedConversationTitles();
+  Future<void> cacheConversationTitles(List<ConversationTitleModel> titles);
+  Future<DateTime?> getConversationTitlesCacheTimestamp();
+  Future<void> clearConversationTitlesCache();
+}
+
+class LocalDataSourceImpl extends LocalDataSource {
+  final MySharedPref mySharedPref;
+  final HiveCacheService hiveCacheService;
+
+  LocalDataSourceImpl(this.mySharedPref, this.hiveCacheService);
+
+  // ==================== Authentication ====================
+
+  @override
+  Future<String?> getAccessToken() async {
+    return await mySharedPref.getAccessToken();
+  }
+
+  @override
+  Future<void> setAccessToken(String token) async {
+    mySharedPref.saveAccessToken(token);
+  }
+
+  @override
+  logout() {
+    clearConversationTitlesCache();
+    return mySharedPref.logout();
+  }
+
+  // ==================== Conversation Titles Cache ====================
+
+  @override
+  Future<List<ConversationTitleModel>?> getCachedConversationTitles() async {
+    return await hiveCacheService.getCachedConversationTitles();
+  }
+
+  @override
+  Future<void> cacheConversationTitles(List<ConversationTitleModel> titles) async {
+    await hiveCacheService.saveCachedConversationTitles(titles);
+  }
+}
+```
+
+### 5. Repository Cache-First Pattern
+
+```dart
+// features/data/repositories/chat_repo/chat_repository.dart
+@override
+Future<Either<Failure, List<ConversationTitleEntity>>> getConversationTitles({
+  Function(String message)? onBackgroundRefreshFailed,
+}) async {
+  try {
+    // 1. Try to return cached data immediately (cache-first)
+    final cached = await localDataSource.getCachedConversationTitles();
+    if (cached != null && cached.isNotEmpty) {
+      final cachedResponse = ConversationTitleResponseModel(content: cached);
+      final entities = ChatRepositoryConv.toConversationTitleEntities(cachedResponse);
+
+      // 2. Start background refresh (fire-and-forget)
+      _refreshConversationTitlesInBackground(onError: onBackgroundRefreshFailed);
+
+      return Right(entities);
+    }
+
+    // 3. No cache - fetch from network
+    if (await networkInfo.isConnected) {
+      final result = await remoteDataSource.getConversationTitles();
+      if (result.content != null) {
+        await localDataSource.cacheConversationTitles(result.content!);
+      }
+      return Right(ChatRepositoryConv.toConversationTitleEntities(result));
+    } else {
+      return const Left(NetworkFailure('No internet connection'));
+    }
+  } catch (e) {
+    return Left(ServerFailure(message: 'Unexpected error: $e'));
+  }
+}
+
+// Background refresh with error callback
+void _refreshConversationTitlesInBackground({
+  Function(String message)? onError,
+}) {
+  Future(() async {
+    try {
+      if (!await networkInfo.isConnected) return;
+
+      final result = await remoteDataSource.getConversationTitles();
+      if (result.content != null) {
+        await localDataSource.cacheConversationTitles(result.content!);
+      }
+    } catch (e) {
+      onError?.call('Failed to refresh: $e');
+    }
+  });
+}
+```
+
+### 6. UseCase with Error Callback Support
+
+```dart
+// features/domain/usecases/chat/get_conversation_titles_usecase.dart
+class ConversationTitlesParams {
+  final Function(String message)? onBackgroundRefreshFailed;
+
+  ConversationTitlesParams({this.onBackgroundRefreshFailed});
+}
+
+class GetConversationTitlesUseCase extends UseCase<List<ConversationTitleEntity>, ConversationTitlesParams> {
+  final ChatRepository chatRepository;
+
+  GetConversationTitlesUseCase(this.chatRepository);
+
+  @override
+  Future<Either<Failure, List<ConversationTitleEntity>>> call(
+    ConversationTitlesParams params,
+  ) async {
+    return await chatRepository.getConversationTitles(
+      onBackgroundRefreshFailed: params.onBackgroundRefreshFailed,
+    );
+  }
+}
+```
+
+### 7. Cubit Implementation
+
+```dart
+// features/presentation/drawer/cubit/navigation_drawer_cubit.dart
+class NavigationDrawerCubit extends Cubit<NavigationDrawerState> {
+  final GetConversationTitlesUseCase getConversationTitlesUseCase;
+
+  NavigationDrawerCubit({required this.getConversationTitlesUseCase})
+    : super(NavigationDrawerInitial());
+
+  Future<void> fetchConversationTitles() async {
+    emit(NavigationDrawerLoading());
+
+    final result = await getConversationTitlesUseCase(
+      ConversationTitlesParams(
+        onBackgroundRefreshFailed: (message) {
+          // Optional: Show snackbar for background refresh failures
+          // Only relevant if user is actively viewing drawer
+        },
+      ),
+    );
+
+    result.fold(
+      (failure) => emit(NavigationDrawerError(message: failure.message)),
+      (titles) => emit(NavigationDrawerLoaded(conversationTitles: titles)),
+    );
+  }
+}
+```
+
+### 8. Prime Cache in HomeScreen (Post-Login)
+
+```dart
+// features/presentation/home/home_screen.dart
+class _HomeScreenState extends State<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Fetch conversation titles after login to prime the cache
+    // This ensures the drawer will have instant data on first open
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      sl<NavigationDrawerCubit>().fetchConversationTitles();
+    });
+  }
+}
+```
+
+### 9. Dependency Injection Setup
+
+```dart
+// config/injection_container.dart
+Future<void> init() async {
+  // Initialize Hive BEFORE anything else
+  final hiveCacheService = HiveCacheService();
+  await hiveCacheService.initializeHive();
+  sl.registerLazySingleton<HiveCacheService>(() => hiveCacheService);
+
+  // LocalDataSource with HiveCacheService
+  sl.registerLazySingleton<LocalDataSource>(
+    () => LocalDataSourceImpl(sl<MySharedPref>(), sl<HiveCacheService>()),
+  );
+
+  // Rest of DI setup...
+}
+```
+
+### Key Principles
+
+```
+✅ Cache-First Strategy: Return cache immediately, refresh in background
+✅ Encryption Key Persistence: Store in flutter_secure_storage (survives restarts)
+✅ Manual TypeAdapters: Avoid hive_generator conflicts with json_serializable
+✅ Error Callbacks: Optional background refresh error notification
+✅ Prime Cache: Call API in HomeScreen initState after login
+✅ Organized LocalDataSource: Group methods by feature with section comments
+✅ Network-Aware: Check connectivity before API calls
+✅ Fallback Strategy: Use cache if network unavailable
+
+❌ NO TTL (Time To Live) - Refresh on drawer open is sufficient
+❌ NO silent failures - Use error callbacks for transparency
+❌ NO blocking UI - Background refresh never blocks user interaction
+```
+
+### When to Use This Pattern
+
+```
+✅ Conversation titles/history
+✅ User profiles
+✅ App settings
+✅ Frequently accessed lists
+✅ Data that rarely changes but is accessed often
+
+❌ Real-time data (use sockets/streams instead)
+❌ Sensitive data requiring server validation
+❌ Data that changes frequently
+❌ Large media files (use different caching strategy)
+```
+
+### Cache Invalidation Strategy
+
+```dart
+// Clear cache on logout
+@override
+logout() {
+  clearConversationTitlesCache();
+  return mySharedPref.logout();
+}
+
+// Manual refresh (user-triggered)
+void refreshConversations() {
+  fetchConversationTitles();
+}
+
+// Automatic refresh on drawer open (already handled by cubit)
+```
+
+---
+
+## 🎛️ STATE MANAGEMENT RULES
+
+### When to Use Cubit
+```
+✅ Use Cubit for screen-level state that fetches data
+✅ Use Cubit when state depends on async operations (API calls)
+❌ DON'T use Cubit for simple local widget state
+❌ DON'T write Cubit code unless explicitly asked or necessary
+❌ DON'T use Cubit for POC features
+
+For simple state: Use StatefulWidget or ValueNotifier
+For POCs: Keep it simple, no Cubit needed
+```
+
+### Cubit State Pattern
+```dart
+// ALWAYS follow this pattern:
+abstract class FeatureState {}
+
+class FeatureInitial extends FeatureState {}
+
+class FeatureLoading extends FeatureState {}
+
+class FeatureLoaded extends FeatureState {
+  final DataEntity data;
+  FeatureLoaded(this.data);
+}
+
+class FeatureError extends FeatureState {
+  final String message;
+  FeatureError(this.message);
+}
+```
+
+---
+
+## 📱 RESPONSIVE DESIGN
+
+### Extensions for Responsiveness
+```dart
+// core/utils/context_extensions.dart
+extension ScreenSize on BuildContext {
+  double get screenWidth => MediaQuery.of(this).size.width;
+  double get screenHeight => MediaQuery.of(this).size.height;
+  bool get isTablet => screenWidth > 768;
+  bool get isMobile => screenWidth <= 768;
+  bool get isSmallPhone => screenWidth < 360;
+}
+
+// Usage in widgets
+class ResponsiveWidget extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: context.isTablet ? 400 : double.infinity,
+      padding: EdgeInsets.all(
+        context.isTablet 
+          ? AppDimensions.paddingLarge 
+          : AppDimensions.paddingMedium,
+      ),
+      child: Text(
+        'Responsive Text',
+        style: context.isTablet 
+          ? AppTextStyles.displayLarge 
+          : AppTextStyles.bodyMedium,
+      ),
+    );
+  }
+}
+```
+
+---
+
+## 🔧 EXTENSIONS ON PRIMITIVES
+
+```dart
+// core/utils/string_extensions.dart
+extension StringExtensions on String {
+  bool get isValidEmail =>
+    RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(this);
+  
+  String get capitalize {
+    if (isEmpty) return this;
+    return '${this[0].toUpperCase()}${substring(1)}';
+  }
+  
+  String get toSnakeCase =>
+    replaceAllMapped(
+      RegExp(r'[A-Z]'),
+      (match) => '_${match.group(0)!.toLowerCase()}',
+    ).substring(1);
+}
+
+// core/utils/date_extensions.dart
+extension DateExtensions on DateTime {
+  String get formatted => '${day.toString().padLeft(2, '0')}/'
+    '${month.toString().padLeft(2, '0')}/$year';
+  
+  bool get isToday {
+    final now = DateTime.now();
+    return day == now.day && month == now.month && year == now.year;
+  }
+  
+  String get timeAgo {
+    final now = DateTime.now();
+    final difference = now.difference(this);
+    
+    if (difference.inDays > 365) return '${difference.inDays ~/ 365}y ago';
+    if (difference.inDays > 30) return '${difference.inDays ~/ 30}mo ago';
+    if (difference.inDays > 0) return '${difference.inDays}d ago';
+    if (difference.inHours > 0) return '${difference.inHours}h ago';
+    if (difference.inMinutes > 0) return '${difference.inMinutes}m ago';
+    return 'Just now';
+  }
+}
+
+// core/utils/number_extensions.dart
+extension DoubleExtensions on double {
+  String get toCurrency => '\$${toStringAsFixed(2)}';
+  String toFixed(int decimals) => toStringAsFixed(decimals);
+}
+
+// Usage
+final email = 'test@example.com';
+if (email.isValidEmail) { ... }
+
+final date = DateTime.now();
+Text(date.formatted); // 07/10/2025
+
+final price = 99.99;
+Text(price.toCurrency); // $99.99
+```
+
+---
+
+## 🚫 WHAT NOT TO DO
+
+```
+❌ NO tests (skip test generation entirely)
+❌ NO documentation generation (no dartdoc unless needed)
+❌ NO localization (app is English only)
+❌ NO web/desktop support (Android & iOS only)
+❌ NO manual asset paths (use flutter_gen/gen_l10n)
+❌ NO hardcoded strings/colors/dimensions (use core layer)
+❌ NO creating instances manually (always use GetIt)
+❌ NO non-nullable fields in models/entities
+❌ NO verbose AI comments
+❌ NO removing code during refactoring unless asked
+❌ NO hallucinating variable names or paths
+```
+
+---
+
+## ✅ AI DECISION MAKING
+
+### ASK Before:
+```
+? Creating new modules or features
+? Adding new dependencies to pubspec.yaml
+? Creating state management (Cubit) for new features
+? Modifying core/ layer files (theme, constants, DI)
+? Creating new UseCases or Repositories
+? Changing architecture patterns
+? Major refactoring that affects multiple files
+```
+
+### AUTO-GENERATE Without Asking:
+```
+✓ Widgets within existing screens/
+✓ Extensions in core/utils/
+✓ Models matching provided API schema (with nullable fields)
+✓ Convertors between model ↔ entity
+✓ Simple utility functions
+✓ UI refinements and styling improvements
+✓ Bug fixes in existing code
+```
+
+### ALWAYS VERIFY First:
+```
+🔍 Does this class already exist?
+🔍 Is there an existing similar implementation?
+🔍 What's the current file structure?
+🔍 Are there existing constants/colors/dimensions I should use?
+🔍 What naming conventions are used in existing files?
+🔍 Are there existing extensions I can use?
+```
+
+---
+
+## 🎨 CODE STYLE & NAMING
+
+### Naming Conventions
+```dart
+// Classes
+LoginModel              // Model (data layer)
+LoginEntity             // Entity (domain layer)
+LoginRepository         // Abstract repo (domain layer)
+LoginRepositoryImpl     // Concrete repo (data layer)
+LoginUseCase            // UseCase (domain layer)
+LoginCubit              // Cubit (presentation layer)
+LoginScreen             // Screen (presentation layer)
+AppButton               // Custom widget (prefix with App)
+
+// Files (snake_case)
+user_model.dart
+user_entity.dart
+user_repository.dart
+user_repository_impl.dart
+get_user_usecase.dart
+user_cubit.dart
+user_screen.dart
+
+// Variables (camelCase)
+final userName = 'John';
+final userId = '123';
+final isLoggedIn = false;
+
+// Constants (camelCase with descriptive names)
+static const double paddingMedium = 16.0;
+static const Color primaryColor = Color(0xFF0D47A1);
+```
+
+### Import Order
+```dart
+// 1. Dart SDK
+import 'dart:async';
+import 'dart:convert';
+
+// 2. Flutter SDK
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+// 3. External packages (alphabetical)
+import 'package:dartz/dartz.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
+
+// 4. Internal imports (FULL PACKAGE PATHS ONLY)
+import 'package:vaidya_mobile/core/constants/app_colors.dart';
+import 'package:vaidya_mobile/core/constants/app_dimensions.dart';
+import 'package:vaidya_mobile/features/domain/entity/user_entity.dart';
+import 'package:vaidya_mobile/features/presentation/cubit/user_cubit.dart';
+```
+
+### CRITICAL: Import Rules
+```
+❌ NEVER use relative imports (../)
+❌ NEVER use partial package paths
+✅ ALWAYS use full package paths starting with 'package:vaidya_mobile/'
+✅ ALWAYS verify import paths exist before using them
+
+// ❌ WRONG:
+import '../widgets/modals/disclaimer_modal.dart';
+import '../../../core/constants/app_colors.dart';
+
+// ✅ CORRECT:
+import 'package:vaidya_mobile/features/presentation/widgets/modals/disclaimer_modal.dart';
+import 'package:vaidya_mobile/core/constants/app_colors.dart';
+```
+
+---
+
+## 🔐 ERROR HANDLING PATTERN
+
+```dart
+// core/error/failures.dart
+abstract class Failure {
+  final String message;
+  Failure(this.message);
+}
+
+class ServerFailure extends Failure {
+  ServerFailure(String message) : super(message);
+}
+
+class NetworkFailure extends Failure {
+  NetworkFailure(String message) : super(message);
+}
+
+class CacheFailure extends Failure {
+  CacheFailure(String message) : super(message);
+}
+
+// Repository implementation with error handling
+@override
+Future<Either<Failure, UserEntity>> getUser(String id) async {
+  try {
+    final model = await dataSource.getUser(id);
+    final entity = UserConvertor.toEntity(model);
+    return Right(entity);
+  } on DioException catch (e) {
+    if (e.type == DioExceptionType.connectionTimeout) {
+      return Left(NetworkFailure('Connection timeout'));
+    }
+    return Left(ServerFailure(e.message ?? 'Server error'));
+  } on SocketException {
+    return Left(NetworkFailure('No internet connection'));
+  } catch (e) {
+    return Left(ServerFailure('Unexpected error: $e'));
+  }
+}
+```
+
+---
+
+## 🌐 NETWORK CONFIGURATION
+
+```dart
+// core/network/dio_client.dart
+import 'package:dio/dio.dart';
+import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+
+Dio createDioClient() {
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: 'https://api.example.com',
+      connectTimeout: const Duration(seconds: 30),
+      receiveTimeout: const Duration(seconds: 30),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    ),
+  );
+
+  // Add interceptors
+  dio.interceptors.add(AuthInterceptor());
+  dio.interceptors.add(
+    PrettyDioLogger(
+      requestHeader: true,
+      requestBody: true,
+      responseHeader: true,
+    ),
+  );
+
+  return dio;
+}
+
+// core/network/auth_interceptor.dart
+class AuthInterceptor extends Interceptor {
+  @override
+  void onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) {
+    // Add auth token if available
+    final token = getIt<AuthService>().token;
+    if (token != null) {
+      options.headers['Authorization'] = 'Bearer $token';
+    }
+    handler.next(options);
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    // Handle 401 unauthorized
+    if (err.response?.statusCode == 401) {
+      // Refresh token or logout
+    }
+    handler.next(err);
+  }
+}
+```
+
+---
+
+## 📋 QUICK REFERENCE CHECKLIST
+
+Before generating code, verify:
+```
+[ ] Did I search for existing implementations?
+[ ] Are all model/entity fields nullable?
+[ ] Am I using core layer for colors/dimensions/strings?
+[ ] Is widget size within limits (100 lines)?
+[ ] Am I using GetIt for dependencies?
+[ ] Are imports in correct order?
+[ ] Did I avoid verbose comments?
+[ ] Is functionality unchanged during refactoring?
+[ ] Am I following naming conventions?
+[ ] Did I check if Cubit is actually needed?
+[ ] Are there existing extensions I can use?
+[ ] Did I use const constructors where possible?
+```
+
+---
+
+## 🎯 FLUTTER BEST PRACTICES
+
+### Performance Optimization
+```dart
+// ✅ Use const constructors
+const Text('Hello');
+const SizedBox(height: 16);
+
+// ✅ Extract widgets for better performance
+class MyItem extends StatelessWidget {
+  const MyItem({super.key});
+  
+  @override
+  Widget build(BuildContext context) => ListTile(title: const Text('Item'));
+}
+
+// ✅ Use ListView.builder for long lists
+ListView.builder(
+  itemCount: items.length,
+  itemBuilder: (context, index) => MyItem(item: items[index]),
+)
+
+// ✅ Use compute for heavy operations
+final result = await compute(parseJson, jsonString);
+
+// ❌ Avoid creating widgets in loops
+// Bad:
+Column(
+  children: items.map((item) => Text(item)).toList(),
+)
+
+// Good:
+Column(
+  children: items.map((item) => _buildItem(item)).toList(),
+)
+```
+
+### Widget Composition
+```dart
+// ✅ Prefer composition over inheritance
+class AppCard extends StatelessWidget {
+  final Widget child;
+  final Color? backgroundColor;
+  
+  const AppCard({
+    super.key,
+    required this.child,
+    this.backgroundColor,
+  });
+  
+  @override
+  Widget build(BuildContext context) => Card(
+    color: backgroundColor ?? AppColors.background,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
+    ),
+    child: Padding(
+      padding: EdgeInsets.all(AppDimensions.paddingMedium),
+      child: child,
+    ),
+  );
+}
+
+// Usage
+AppCard(
+  child: Text('Content', style: AppTextStyles.bodyMedium),
+)
+```
+
+### Null Safety
+```dart
+// ✅ Use null-aware operators
+final name = user?.name ?? 'Guest';
+final email = user?.email ?? 'No email';
+
+// ✅ Use null-aware cascades
+user?..name = 'John'..email = 'john@example.com';
+
+// ✅ Use if-null operators
+String? cachedValue;
+final value = cachedValue ??= fetchValue();
+
+// ❌ Avoid force unwrapping unless guaranteed
+// Bad:
+final name = user!.name!;
+
+// Good:
+final name = user?.name ?? 'Guest';
+```
+
+---
+
+## 🎨 MATERIAL 3 THEMING
+
+```dart
+// core/theme/app_theme.dart
+class AppTheme {
+  static ThemeData lightTheme = ThemeData(
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: AppColors.primary,
+      brightness: Brightness.light,
+    ),
+    textTheme: const TextTheme(
+      displayLarge: AppTextStyles.displayLarge,
+      titleLarge: AppTextStyles.titleLarge,
+      bodyMedium: AppTextStyles.bodyMedium,
+    ),
+    appBarTheme: AppBarTheme(
+      centerTitle: true,
+      elevation: 0,
+      backgroundColor: AppColors.primary,
+      foregroundColor: Colors.white,
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        padding: EdgeInsets.symmetric(
+          horizontal: AppDimensions.paddingLarge,
+          vertical: AppDimensions.paddingMedium,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
+        ),
+      ),
+    ),
+    cardTheme: CardTheme(
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
+      ),
+    ),
+  );
+
+  static ThemeData darkTheme = ThemeData(
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: AppColors.primary,
+      brightness: Brightness.dark,
+    ),
+  );
+}
+```
+
+---
+
+## 🔄 DEPRECATIONS & BREAKING CHANGES (Flutter 3.35, Dart 3.9)
+
+### Flutter 3.35+ Critical Changes
+
+#### Stateful Hot Reload on Web (Enabled by Default)
+```dart
+// ✅ Hot reload now works on web by default
+// This was experimental in 3.27, now stable in 3.35
+
+// If you have issues, temporarily disable:
+flutter run -d chrome --no-web-experimental-hot-reload
+```
+
+#### Android x86 Architecture Deprecated
+```
+❌ 32-bit x86 Android architecture deprecated
+✅ 32-bit ARM still supported
+✅ 64-bit x86_64 still supported
+
+Impact: Mainly affects older x86 Android emulators
+Action: Use ARM or x86_64 emulators instead
+```
+
+#### Minimum Android SDK Increased
+```dart
+// ❌ OLD: API 21 (Android 5.0)
+android {
+    defaultConfig {
+        minSdkVersion 21
+    }
+}
+
+// ✅ NEW: API 24 (Android 7.0)
+android {
+    defaultConfig {
+        minSdkVersion flutter.minSdkVersion  // Now returns 24
+    }
+}
+```
+
+#### AppBarTheme Color Deprecated
+```dart
+// ❌ DEPRECATED:
+AppBarTheme(
+  color: Colors.blue,  // Deprecated
+)
+
+// ✅ USE INSTEAD:
+AppBarTheme(
+  backgroundColor: Colors.blue,
+)
+```
+
+### Flutter 3.27+ Color API Changes (Still Relevant)
+```dart
+// ❌ DEPRECATED (Flutter 3.27+):
+final color = Colors.black.withOpacity(0.5);
+final opacity = color.opacity;
+
+// ✅ USE INSTEAD:
+final color = Colors.black.withValues(alpha: 0.5);
+final alpha = color.a;
+
+// Why: Support for wide-gamut colors (DisplayP3)
+// withOpacity caused precision loss: float → int → float
+// withValues maintains full floating-point precision
+
+// Example migration:
+Container(
+  color: AppColors.primary.withValues(alpha: 0.8),
+  child: ...
+)
+```
+
+### Material 3 Text Theme Changes
+```dart
+// ❌ DEPRECATED (Material 3):
+Theme.of(context).textTheme.headline6
+Theme.of(context).textTheme.bodyText1
+Theme.of(context).textTheme.bodyText2
+
+// ✅ USE INSTEAD:
+Theme.of(context).textTheme.titleLarge
+Theme.of(context).textTheme.bodyLarge
+Theme.of(context).textTheme.bodyMedium
+```
+
+### Async Context Checks (CRITICAL)
+```dart
+// ❌ CRASH RISK:
+Future<void> showResult() async {
+  final result = await api.fetch();
+  showDialog(context: context, ...);  // Widget might be disposed!
+}
+
+// ✅ ALWAYS CHECK:
+Future<void> showResult() async {
+  final result = await api.fetch();
+  if (!context.mounted) return;  // Safety check
+  showDialog(context: context, ...);
+}
+
+// Rule: ALWAYS check context.mounted after any await
+```
+
+### Dart 3.9+ Changes
+
+#### Flutter SDK Constraint Upper Bound Enforced
+```yaml
+# ❌ This will now FAIL if your SDK doesn't meet the constraint:
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.10.0 <3.20.0"  # Will fail if on Flutter 3.35!
+
+# ✅ CORRECT:
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+  flutter: ">=3.35.0"  # No upper bound or appropriate upper bound
+```
+
+#### Deprecated Lint Rule
+```yaml
+# ❌ REMOVE from analysis_options.yaml:
+linter:
+  rules:
+    - avoid_null_checks_in_equality_operators  # Deprecated in Dart 3.9
+```
+
+#### dart:html Elements Can No Longer Be Extended
+```dart
+// ❌ NO LONGER WORKS:
+class MyElement extends HtmlElement {
+  MyElement.created() : super.created();
+}
+
+// ✅ MIGRATE TO:
+import 'package:web/web.dart';  // Use package:web instead
+```
+
+### Dart 3.7+ Wildcard Variables (Still Relevant)
+```dart
+// ❌ NO LONGER WORKS (Dart 3.7+):
+var _ = getValue();
+print(_);  // Error: _ is non-binding
+
+// ✅ USE NAMED VARIABLES:
+var ignored = getValue();
+var unused = getValue();
+
+// _ can ONLY be used to ignore values:
+final (name, _) = getUserData();  // Ignore second value
+```
+
+### Dart 3.6+ Digit Separators (NEW)
+```dart
+// ✅ MORE READABLE:
+const million = 1_000_000;
+const billion = 1_000_000_000;
+const hex = 0xFF_EC_DE_5E;
+const binary = 0b1010_1100_0011;
+
+// Better than:
+const million = 1000000;  // Hard to read
+```
+
+### Legacy JS Interop Deprecation (Web Only)
+```dart
+// ❌ DEPRECATED:
+import 'dart:html';
+import 'dart:js';
+import 'package:js/js.dart';
+
+// ✅ MIGRATE TO:
+import 'package:web/web.dart';
+import 'dart:js_interop';
+
+// Only affects web apps - Android/iOS unaffected
+```
+
+### WebAssembly Dry Run (Flutter 3.35)
+```
+Every JS build now performs a "dry run" compilation to Wasm
+Checks Wasm-readiness and emits warnings to console
+Can be toggled with: --no-wasm-dry-run flag
+```
+
+### IDE Support Deprecation
+```
+❌ Flutter SDKs before 3.13 deprecated for IDE support
+⚠️  Flutter SDKs before 3.16 will be deprecated in next release
+✅ Keep your Flutter SDK updated to 3.35+ for best IDE experience
+```
+
+### Quick Migration Checklist
+```
+[ ] Update minSdkVersion to 24 for Android
+[ ] Replace color.withOpacity() with color.withValues(alpha: x)
+[ ] Replace AppBarTheme.color with backgroundColor
+[ ] Add context.mounted checks after all await calls
+[ ] Remove avoid_null_checks_in_equality_operators from lints
+[ ] Check flutter SDK constraint upper bound in pubspec.yaml
+[ ] Replace _ wildcard variables with named variables
+[ ] Consider using digit separators for large numbers
+[ ] If using web: Migrate from dart:html to package:web
+```
+
+---
+
+## 🔄 STATE MANAGEMENT: CONCEPTS & ISSUES
+
+### BaseCubit Usage in This Project
+```
+✅ Project has BaseCubit<T> with built-in states:
+  - InitialState<T>
+  - LoadingState<T>
+  - SuccessState<T>(data)
+  - ErrorState<T>(message)
+
+✅ BaseCubit includes handleEither() for Either<Failure, T>
+
+✅ Use BaseCubit for simple CRUD operations
+
+❌ DON'T use BaseCubit for:
+  - Complex state machines (multi-step flows)
+  - Pagination with load-more
+  - Forms with field-level validation
+  - Features with >4 distinct states
+  - Real-time data streams
+
+For complex scenarios: Create custom Cubit with explicit state classes
+```
+
+### How Cubit Emission Works (CRITICAL UNDERSTANDING)
+```dart
+// CUBIT EMISSION IS SYNCHRONOUS
+class UserCubit extends Cubit<UserState> {
+  UserCubit() : super(UserInitial());
+  
+  void loadUser() {
+    emit(UserLoading());      // Emitted immediately
+    emit(UserLoaded(user));   // Emitted immediately after
+    // ⚠️ Only UserLoaded triggers rebuild - last emission wins!
+  }
+  
+  // ✅ CORRECT - Use async for sequential states
+  Future<void> loadUserCorrect() async {
+    emit(UserLoading());
+    await Future.delayed(Duration(seconds: 1));  // Or real async operation
+    emit(UserLoaded(user));
+    // Both states visible because of await
+  }
+}
+```
+
+### Common Emission Issues & Solutions
+
+#### Issue 1: Emitting in Loops
+```dart
+// ❌ BAD - 100 rebuilds!
+for (var i = 0; i < 100; i++) {
+  emit(CountState(i));
+}
+
+// ✅ GOOD - Emit once
+var count = 0;
+for (var i = 0; i < 100; i++) {
+  count++;
+}
+emit(CountState(count));
+```
+
+#### Issue 2: Same Reference
+```dart
+// ❌ BAD - Won't trigger rebuild!
+final currentState = state as DataLoaded;
+currentState.items.add(newItem);
+emit(currentState);  // Same reference!
+
+// ✅ GOOD - Create new instance
+final currentState = state as DataLoaded;
+emit(DataLoaded([...currentState.items, newItem]));
+```
+
+#### Issue 3: Emitting in Constructor
+```dart
+// ❌ BAD - No listeners yet!
+class UserCubit extends Cubit<UserState> {
+  UserCubit() : super(UserInitial()) {
+    emit(UserLoading());  // TOO EARLY
+  }
+}
+
+// ✅ GOOD - Call after creation
+class UserCubit extends Cubit<UserState> {
+  UserCubit() : super(UserInitial());
+  
+  void loadUser() {
+    emit(UserLoading());
+  }
+}
+
+// Usage:
+BlocProvider(
+  create: (_) => getIt<UserCubit>()..loadUser(),
+  child: ...
+)
+```
+
+#### Issue 4: Closed Cubit
+```dart
+// ❌ BAD - Crash if cubit closed!
+Future<void> loadData() async {
+  emit(Loading());
+  await api.fetchData();  // Takes 5 seconds
+  emit(Loaded(data));     // CRASH if disposed
+}
+
+// ✅ GOOD - Check if closed
+Future<void> loadData() async {
+  emit(Loading());
+  final data = await api.fetchData();
+  if (isClosed) return;  // Safety check
+  emit(Loaded(data));
+}
+```
+
+### BlocBuilder vs BlocListener vs BlocConsumer
+
+```dart
+// BlocBuilder: For UI changes
+BlocBuilder<UserCubit, UserState>(
+  builder: (context, state) {
+    if (state is UserLoading) return CircularProgressIndicator();
+    if (state is UserLoaded) return Text(state.user.name ?? '');
+    return SizedBox.shrink();
+  },
+)
+
+// BlocListener: For side effects only
+BlocListener<UserCubit, UserState>(
+  listener: (context, state) {
+    if (state is UserError) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(state.message)),
+      );
+    }
+    if (state is UserLoaded) {
+      AppNavigation.intent(AppRoutes.homeRoute);
+    }
+  },
+  child: YourWidget(),
+)
+
+// BlocConsumer: Both UI + side effects (use sparingly)
+BlocConsumer<UserCubit, UserState>(
+  listener: (context, state) {
+    // Side effects
+  },
+  builder: (context, state) {
+    // UI
+  },
+)
+```
+
+### BlocSelector - Prevent Unnecessary Rebuilds
+```dart
+// ❌ Rebuilds when ANY property changes
+BlocBuilder<UserCubit, UserState>(
+  builder: (context, state) {
+    if (state is UserLoaded) {
+      return Text(state.user.name ?? '');
+    }
+    return SizedBox.shrink();
+  },
+)
+
+// ✅ Only rebuilds when name changes
+BlocSelector<UserCubit, UserState, String?>(
+  selector: (state) {
+    if (state is UserLoaded) return state.user.name;
+    return null;
+  },
+  builder: (context, name) {
+    return Text(name ?? 'No Name');
+  },
+)
+```
+
+### context.read vs context.watch
+```dart
+// ✅ Use context.read for actions (doesn't listen)
+ElevatedButton(
+  onPressed: () {
+    context.read<UserCubit>().loadUser();
+  },
+  child: Text('Load'),
+)
+
+// ✅ Use context.watch in build (listens for changes)
+@override
+Widget build(BuildContext context) {
+  final state = context.watch<UserCubit>().state;
+  return Text(state.toString());
+}
+
+// ❌ NEVER use context.read for state in build
+@override
+Widget build(BuildContext context) {
+  final state = context.read<UserCubit>().state;  // Won't rebuild!
+  return Text(state.toString());
+}
+
+// ❌ NEVER use context.watch in callbacks
+ElevatedButton(
+  onPressed: () {
+    final cubit = context.watch<UserCubit>();  // Runtime error!
+    cubit.loadUser();
+  },
+)
+```
+
+### Common State Management Mistakes
+```
+❌ Forgetting to close cubits (memory leak)
+❌ Using same cubit instance across screens
+❌ Emitting states from repository/usecase
+❌ Not handling all possible states in UI
+❌ Using global cubits for local state
+❌ Creating too many small cubits
+❌ Creating one giant cubit
+❌ Emitting mutable state objects
+❌ Accessing cubit after disposal
+❌ Using BuildContext in Cubit/Bloc
+```
+
+---
+
+## 🎯 FLUTTER BLOC BEST PRACTICES
+
+### Core Principles
+1. **Initialize `BlocObserver` in `main.dart`** for debugging and logging
+2. **Coordinate between blocs**: Use `BlocListener` in presentation layer
+3. **Shared data**: Inject same repository into multiple blocs
+4. **Loose coupling**: Always strive for loose coupling between layers
+5. **Handle all states**: Empty, Loading, Error, Populated states explicitly
+6. **Avoid expensive operations** in build methods
+
+### BlocObserver Setup
+```dart
+// Add to main.dart
+class AppBlocObserver extends BlocObserver {
+  @override
+  void onChange(BlocBase bloc, Change change) {
+    super.onChange(bloc, change);
+    AppLogger.state(
+      '${bloc.runtimeType}',
+      data: 'Current: ${change.currentState}, Next: ${change.nextState}',
+    );
+  }
+
+  @override
+  void onError(BlocBase bloc, Object error, StackTrace stackTrace) {
+    super.onError(bloc, error, stackTrace);
+    AppLogger.e('${bloc.runtimeType} Error', error: error, stackTrace: stackTrace);
+  }
+}
+
+void main() {
+  Bloc.observer = AppBlocObserver();  // Initialize before runApp
+  runApp(MyApp());
+}
+```
+
+### Coordinating Multiple Cubits
+```dart
+// Pattern: Use BlocListener to trigger actions in another cubit
+BlocListener<AuthCubit, AuthState>(
+  listener: (context, state) {
+    if (state is AuthLoggedOut) {
+      context.read<UserCubit>().clearUser();
+      context.read<SettingsCubit>().reset();
+    }
+  },
+  child: YourWidget(),
+)
+```
+
+### Widget-Level Rules
+```dart
+// 1. BlocBuilder - Pure function for UI
+✅ Use for rebuilding UI based on state
+✅ Builder function MUST be pure (no side effects)
+
+// 2. BlocListener - Side effects only
+✅ Use for navigation, dialogs, snackbars
+❌ Never build UI in listener
+
+// 3. BlocProvider - Dependency injection
+✅ Provide blocs to widget subtrees
+✅ Use MultiBlocProvider to avoid nesting
+
+// 4. BlocSelector - Targeted rebuilds
+✅ Only rebuild when specific property changes
+
+// 5. MultiBlocListener - Avoid nesting
+✅ Listen to multiple blocs cleanly
+
+// 6. RepositoryProvider - Services
+✅ Provide repositories to widget tree
+
+// 7. Context methods
+✅ context.read<T>() - Access without listening
+✅ context.watch<T>() - Listen for changes
+✅ context.select<T, R>() - Listen to property
+
+// 8. Scope rebuilds properly
+❌ Don't use context.watch at root of build
+✅ Use BlocBuilder/BlocSelector instead
+```
+
+---
+
+## 💬 COMMENT STYLE - NO AI MARKERS
+
+### Forbidden AI-Generated Markers
+```dart
+❌ NEVER write these:
+// TODO: Add validation
+// NOTE: This is important
+// FIXME: Bug here
+// Added error handling
+// Updated to use new API
+// 🎯 Main entry point
+// ✅ Success case
+// ❌ Error handling
+// 📌 Important note
+// Improved performance
+// Enhanced UI/UX
+// Refactored for better code quality
+```
+
+### Write Like a Human Developer
+```dart
+// ✅ GOOD - Explains WHY with context:
+
+// Backend sometimes returns null for inactive users, defaulting to 'Guest'
+final displayName = user.name ?? 'Guest User';
+
+// Workaround for iOS keyboard dismissal issue - see issue #1234
+if (Platform.isIOS) {
+  FocusScope.of(context).unfocus();
+}
+
+// Using exponential backoff because API rate-limits after 3 requests
+await _retryWithBackoff(() => api.call());
+
+// Performance note: This runs on every frame, keep it lightweight
+void _onScroll() { ... }
+
+// Temporary hack until backend implements proper pagination (Q2 2025)
+final hasMore = items.length < 1000;
+
+// Cache invalidation after 5 minutes to balance freshness vs performance
+if (DateTime.now().difference(_lastFetch).inMinutes > 5) {
+  _fetchFresh();
+}
+
+// Only needed for Android - iOS handles this automatically
+if (Platform.isAndroid) {
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+}
+
+// Using compute() because JSON parsing blocks UI for large files
+final parsed = await compute(parseJson, response);
+```
+
+### When to Comment
+```
+✅ Explain WHY, not WHAT
+✅ Business logic that isn't obvious
+✅ Workarounds with context
+✅ Performance considerations
+✅ Known issues or temporary solutions
+✅ References to tickets/issues
+✅ Platform-specific behavior
+✅ TODO is allowed for tracking work
+
+❌ Describing obvious code
+❌ Repeating method names
+❌ Generic statements
+❌ Change logs (use git)
+```
+
+### Project-Specific Comment Style
+```dart
+// Reference issues:
+// Related to issue #123
+// See JIRA-456 for details
+
+// Temporary solutions:
+// TODO: Replace with proper solution when API v3 is ready
+// Temporary until backend migration completes (March 2025)
+
+// Platform-specific:
+// iOS only - Android uses native implementation
+// Required for iOS 15+ compatibility
+
+// API-related:
+// Backend v2.1 requirement - don't change without coordinating
+// API team confirmed this is correct approach
+
+// Performance:
+// Measured impact: 200ms → 50ms on low-end devices
+// Cached for 5 minutes based on user testing feedback
+```
+
+---
+
+## 🔍 VERIFY PROJECT PATTERNS FIRST
+
+### ALWAYS Check These Before Coding
+
+#### 1. Localization (.arb files)
+```dart
+✅ Project uses .arb files (app_localizations_en.arb, app_localizations_hi.arb)
+✅ Access via: context.localizedName.appName
+✅ Extension: LocalizationExtension on BuildContext
+
+// ❌ NEVER hardcode:
+Text('Login')
+
+// ✅ ALWAYS check .arb first:
+Text(context.localizedName.login)
+
+// Before creating new strings:
+1. Check if key exists in .arb files
+2. Use camelCase for keys
+3. Add to both en and hi files
+```
+
+#### 2. Theme Access Patterns
+```dart
+✅ Project has ThemeExtensions on BuildContext
+✅ Access: context.colors, context.textStyles, context.dimensions, context.fonts
+
+// ❌ NEVER:
+Container(
+  color: Colors.blue,
+  padding: EdgeInsets.all(16),
+)
+
+// ✅ ALWAYS:
+Container(
+  color: context.colors.primary,
+  padding: EdgeInsets.all(context.dimensions.space16),
+  child: Text('Text', style: context.textStyles.heading1()),
+)
+
+// Available extensions:
+context.colors.primary
+context.textStyles.heading1()
+context.dimensions.space16
+context.fonts.sourceSans.bold()
+```
+
+#### 3. State Management - BaseCubit
+```dart
+✅ Project has BaseCubit<T> in core/
+✅ States: InitialState, LoadingState, SuccessState, ErrorState
+✅ Method: handleEither() for Either<Failure, T>
+
+// Before creating custom Cubit, check if BaseCubit works:
+class UserCubit extends BaseCubit<UserEntity> {
+  final GetUserUseCase getUserUseCase;
+  
+  UserCubit(this.getUserUseCase);
+  
+  Future<void> getUser(String id) async {
+    await handleEither(() => getUserUseCase.call(id));
+  }
+}
+
+// Only create custom states if you need >4 states
+```
+
+#### 4. Navigation Pattern
+```dart
+✅ Project uses AppNavigation static helper
+✅ Global key: AppNavigation.navigatorKey
+
+// ❌ NEVER:
+Navigator.of(context).pushNamed(AppRoutes.homeRoute);
+
+// ✅ ALWAYS:
+AppNavigation.intent(AppRoutes.homeRoute);
+AppNavigation.intentWithData(AppRoutes.detailsRoute, userData);
+AppNavigation.intentWithoutBack(AppRoutes.loginRoute);
+AppNavigation.back();
+```
+
+#### 5. Route Arguments
+```dart
+✅ Project uses typed RouteArguments base class
+✅ Extension: context.getRouteArg<T>()
+
+// Define argument class:
+class DocumentArgs extends RouteArguments {
+  final String docId;
+  const DocumentArgs({required this.docId});
+}
+
+// Pass:
+AppNavigation.intentWithData(
+  AppRoutes.documentRoute,
+  DocumentArgs(docId: '123'),
+);
+
+// Receive:
+final args = context.getRouteArg<DocumentArgs>();
+final docId = args?.docId ?? '';
+```
+
+#### 6. Error Handling
+```dart
+✅ Project uses Either<Failure, T> from dartz
+✅ Repository/UseCase returns Either
+✅ Cubit handles with .fold()
+
+// Standard pattern:
+@override
+Future<Either<Failure, UserEntity>> getUser(String id) async {
+  try {
+    final model = await dataSource.getUser(id);
+    final entity = UserConvertor.toEntity(model);
+    return Right(entity);
+  } on DioException catch (e) {
+    return Left(ServerFailure(e.message ?? 'Server error'));
+  } catch (e) {
+    return Left(ServerFailure('Unexpected error: $e'));
+  }
+}
+```
+
+#### 7. Dependency Injection
+```dart
+✅ Project uses GetIt (sl = GetIt.instance)
+✅ File: core/di/injection_container.dart
+✅ Pattern: Cubits as Factory, everything else as Singleton
+
+// ❌ NEVER:
+final cubit = UserCubit(getUserUseCase);
+
+// ✅ ALWAYS:
+final cubit = getIt<UserCubit>();
+
+// In BlocProvider:
+BlocProvider(
+  create: (_) => getIt<UserCubit>(),
+  child: ...
+)
+```
+
+#### 8. Convertor Pattern
+```dart
+✅ Project uses static convertor classes
+✅ Pattern: FeatureConvertor.toEntity(model)
+✅ Always null-safe, use helper methods
+
+// Check if convertor exists before creating:
+class UserConvertor {
+  static UserEntity toEntity(UserModel? model) {
+    if (model == null) return UserEntity();
+    return UserEntity(
+      id: model.id,
+      name: model.name,
+    );
+  }
+  
+  static AddressEntity? _convertAddress(AddressModel? model) {
+    if (model == null) return null;
+    return AddressEntity(/* ... */);
+  }
+}
+```
+
+#### 9. Logging
+```dart
+✅ Project has AppLogger utility class
+✅ Methods: d(), i(), w(), e(), api(), nav(), success()
+
+// ❌ NEVER:
+print('User logged in');
+debugPrint('API response');
+
+// ✅ ALWAYS:
+AppLogger.d('User logged in');
+AppLogger.api('/user/login', method: 'POST', statusCode: 200);
+AppLogger.e('Login failed', error: e, stackTrace: stackTrace);
+AppLogger.nav('/home', action: 'Push');
+```
+
+### Pre-Coding Checklist
+```
+1. [ ] Search codebase for similar implementations
+2. [ ] Check .arb files for existing localization keys
+3. [ ] Verify theme constants exist (colors/dimensions/text styles)
+4. [ ] Check if BaseCubit is sufficient for state management
+5. [ ] Look for existing extensions/utilities
+6. [ ] Verify naming conventions from existing files
+7. [ ] Check if convertor already exists
+8. [ ] Review existing error handling patterns
+9. [ ] Verify navigation method to use
+10. [ ] Check DI registration pattern
+```
+
+---
+
+## 🏁 FINAL NOTES
+
+```
+This is a production-grade, industry-level project.
+Code quality, maintainability, and scalability are paramount.
+
+When in doubt:
+1. Search the codebase first
+2. Ask for clarification
+3. Don't assume or hallucinate
+
+Follow the architecture, but be practical.
+Layers are for structure, not prison walls.
+Write code that your future self will thank you for.
+
+Remember:
+- Backend can break anytime → defensive coding
+- Null safety everywhere → handle in UI
+- No hardcoding → use core layer
+- Keep it simple → extract when needed
+- Comment wisely → explain WHY, not WHAT
+- Always check existing patterns before creating new
+```
+
+---
+
+**Developer:** Gautam Kumar  
+**Working Hours:** 10 AM – 7 PM IST  
+**Language Preference:** C++ (not Python)  
+**Goal:** Scalable, testable, maintainable app following industry standards
+
+**Last Updated:** January 2025  
+**Flutter Version:** 3.27+  
+**Dart Version:** 3.7+
